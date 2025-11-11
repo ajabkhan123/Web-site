@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>IMEI Management — BS Final Project (Frontend Demo)</title>
+        <meta name="description"
+            content="Advanced IMEI registration, verification & reporting demo built with HTML, CSS, and JavaScript." />
+        <style>
+  /* -------------------------
+     THEME & LAYOUT (responsive)
+     ------------------------- */
+  :root{
+    --bg:#f4f7fb;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --primary:#0b69ff;
+    --accent:#00a86b;
+    --danger:#e03e3e;
+    --glass: rgba(255,255,255,0.7);
+    --radius:12px;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:linear-gradient(180deg,#eef6ff 0%,var(--bg) 100%);
+    color: #0f172a;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    display:flex;flex-direction:column;min-height:100vh;
+  }
+
+  /* Header */
+  header{
+    background:linear-gradient(90deg,var(--primary),#2563eb);
+    color:white;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;
+    box-shadow:0 6px 20px rgba(6,11,36,0.12);
+  }
+  .brand{display:flex;gap:12px;align-items:center}
+  .brand h1{margin:0;font-size:18px;letter-spacing:0.2px}
+  nav{display:flex;gap:12px;align-items:center}
+  nav a{color:white;text-decoration:none;font-weight:600;padding:8px;border-radius:8px}
+  nav a:focus{outline:2px solid rgba(255,255,255,0.25)}
+
+  /* Container grid */
+  .wrap{max-width:1200px;margin:20px auto;display:grid;grid-template-columns:340px 1fr;gap:18px;padding:0 12px;width:100%}
+  .card{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:0 8px 30px rgba(10,20,40,0.06)}
+
+  /* Left column (forms) */
+  .left .section + .section{margin-top:12px}
+  label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+  input[type="text"], input[type="date"], select, textarea {
+    width:100%;padding:10px;border-radius:10px;border:1px solid #e6eef8;margin-top:6px;font-size:14px;background:transparent;
+  }
+  textarea{min-height:70px;resize:vertical;padding-top:8px}
+
+  .btn{display:inline-block;padding:10px 12px;border-radius:10px;border:none;background:var(--primary);color:white;font-weight:700;cursor:pointer}
+  .btn.secondary{background:#eef2ff;color:var(--primary);border:1px solid #cfe0ff}
+  .btn.ghost{background:transparent;border:1px dashed #cfe0ff;color:var(--primary)}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* Right column */
+  .toprow{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}
+  .searchbar{display:flex;gap:8px;align-items:center}
+  .searchbar input{width:360px;padding:10px;border-radius:10px;border:1px solid #e6eef8;background:white}
+  .stats{display:flex;gap:8px}
+  .stat{background:linear-gradient(180deg,#fff,#fbfdff);padding:12px;border-radius:10px;min-width:140px;text-align:center}
+  .stat .num{font-weight:700;font-size:18px}
+
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:10px;border-bottom:1px solid #eef3fb;text-align:left;font-size:14px}
+  th{color:var(--muted);font-size:13px}
+  .actions button{margin-right:6px;padding:6px 10px;border-radius:8px;border:none;cursor:pointer}
+  .editBtn{background:#fef3c7}
+  .delBtn{background:#fee2e2;color:var(--danger)}
+  .approveBtn{background:#dcfce7;color:#065f46}
+  .badge{padding:6px 10px;border-radius:999px;font-weight:700;font-size:12px}
+
+  /* footer */
+  footer{margin-top:auto;background:#0b2545;color:white;padding:14px;text-align:center;font-size:14px}
+
+  /* modal */
+  .modalBack{position:fixed;inset:0;background:rgba(2,6,23,0.5);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+  .modal{background:white;border-radius:12px;padding:18px;max-width:720px;width:100%;box-shadow:0 10px 30px rgba(2,6,23,0.2)}
+  .flex{display:flex;gap:8px}
+  .right{text-align:right}
+
+  /* responsiveness */
+  @media(max-width:980px){
+    .wrap{grid-template-columns:1fr; padding: 0 12px}
+    .searchbar input{width:200px}
+  }
+  @media(max-width:520px){
+    header{flex-direction:column;align-items:flex-start;gap:12px}
+    .brand h1{font-size:16px}
+    .searchbar input{width:140px}
+  }
+
+  /* small UI niceties */
+  .tiny{font-size:12px;color:var(--muted)}
+  .toast{position:fixed;right:18px;bottom:18px;background:#111;color:white;padding:10px 14px;border-radius:8px;opacity:0;transform:translateY(6px);transition:all .22s}
+  .toast.show{opacity:1;transform:none}
+</style>
+    </head>
+    <body>
+
+        <!--
+  README (how to use this demo):
+  - This is a frontend-only advanced demo. It uses IndexedDB for persistent storage and Web Crypto for password hashing (demo only).
+  - Seeded admin account: admin@demo / Admin@123 (only in the demo).
+  - Features to show in viva: adding IMEIs, searching, reporting stolen, approving reports, analytics, import/export, logs, pagination.
+  - For a real BS submission you must add a backend (Node.js + Express + DB), server-side validation (IMEI Luhn), JWT auth, HTTPS, and deploy.
+-->
+
+        <header>
+            <div class="brand">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none"
+                    aria-hidden><rect width="24" height="24" rx="6" fill="white"
+                        opacity=".06" /><path d="M6 12h12M6 7h9M6 17h6"
+                        stroke="white" stroke-width="1.4"
+                        stroke-linecap="round" /></svg>
+                <div>
+                    <h1>IMEI Management System (BS Demo)</h1>
+                    <div class="tiny">Cloud-ready architecture (frontend
+                        prototype)</div>
+                </div>
+            </div>
+
+            <nav role="navigation" aria-label="Main navigation">
+                <a href="#" id="navHome">Home</a>
+                <a href="#" id="navDocs">Docs</a>
+                <a href="#" id="navExport">Export</a>
+                <button id="authBtn" class="btn secondary"
+                    aria-haspopup="dialog">Login</button>
+            </nav>
+        </header>
+
+        <!-- MAIN GRID -->
+        <main class="wrap" role="main">
+
+            <!-- LEFT: Forms & Import/Export -->
+            <div class="left">
+                <div class="card section">
+                    <h3>Register / Add IMEI</h3>
+                    <div class="tiny">Admin action in production; demo allows
+                        role switching.</div>
+
+                    <label for="imeiInput">IMEI (15 digits)</label>
+                    <input id="imeiInput" type="text" inputmode="numeric"
+                        placeholder="e.g. 356938035643809" aria-label="IMEI">
+
+                    <label for="brandInput">Brand</label>
+                    <input id="brandInput" type="text"
+                        placeholder="Apple / Samsung / Xiaomi">
+
+                    <label for="modelInput">Model</label>
+                    <input id="modelInput" type="text" placeholder="Model name">
+
+                    <label for="ownerInput">Owner name</label>
+                    <input id="ownerInput" type="text"
+                        placeholder="Owner full name">
+
+                    <label for="purchaseInput">Purchase date</label>
+                    <input id="purchaseInput" type="date">
+
+                    <label for="statusInput">Status</label>
+                    <select
+                        id="statusInput"><option>Registered</option><option>Stolen</option><option>Blocked</option><option>Unknown</option></select>
+
+                    <div style="margin-top:12px" class="flex">
+                        <button id="addBtn" class="btn">Add IMEI</button>
+                        <button id="clearBtn"
+                            class="btn secondary">Clear</button>
+                        <button id="importBtn" class="btn ghost">Import
+                            JSON</button>
+                    </div>
+
+                    <div style="margin-top:10px">
+                        <small class="muted">Export: download current DB as JSON
+                            / CSV for backup.</small>
+                        <div style="margin-top:8px;display:flex;gap:8px">
+                            <button id="exportJson" class="btn secondary">Export
+                                JSON</button>
+                            <button id="exportCsv" class="btn secondary">Export
+                                CSV</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card section" style="margin-top:12px">
+                    <h3>Reporting (User)</h3>
+                    <label for="reportImei">IMEI to report</label>
+                    <input id="reportImei" type="text"
+                        placeholder="Enter IMEI to report">
+                    <label for="reportDetails">Details</label>
+                    <textarea id="reportDetails"
+                        placeholder="Where/when lost or stolen..."></textarea>
+                    <div style="margin-top:8px"><button id="reportBtn"
+                            class="btn">Submit Report</button></div>
+                    <div style="margin-top:8px" class="muted">Reports can be
+                        reviewed and approved by Admin (demo).</div>
+                </div>
+
+                <div class="card section" style="margin-top:12px">
+                    <h3>Audit Logs</h3>
+                    <div id="logList"
+                        style="max-height:260px;overflow:auto;font-size:13px"></div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Search / Table / Analytics -->
+            <div>
+                <div class="toprow">
+                    <div class="searchbar">
+                        <input id="searchInput" type="text"
+                            placeholder="Search IMEI, brand, model, owner..."
+                            aria-label="Search IMEI">
+                        <button id="clearSearch"
+                            class="btn secondary">Clear</button>
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat"><div class="tiny">Total</div><div
+                                class="num" id="statTotal">0</div></div>
+                        <div class="stat"><div class="tiny">Stolen</div><div
+                                class="num" id="statStolen">0</div></div>
+                        <div class="stat"><div class="tiny">Blocked</div><div
+                                class="num" id="statBlocked">0</div></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div
+                        style="display:flex;justify-content:space-between;align-items:center">
+                        <h3 style="margin:0">IMEI Records</h3>
+                        <div class="tiny">Page: <span
+                                id="pageInfo">1</span></div>
+                    </div>
+
+                    <table aria-describedby="imeiTableDesc">
+                        <caption id="imeiTableDesc"
+                            style="text-align:left;font-size:13px;color:var(--muted)">List
+                            of stored IMEIs with actions</caption>
+                        <thead><tr><th>IMEI</th><th>Brand</th><th>Model</th><th>Owner</th><th>Purchase</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+
+                    <div
+                        style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+                        <div id="pager" class="tiny"></div>
+                        <div>
+                            <label for="pageSize">Page size:</label>
+                            <select
+                                id="pageSize"><option>8</option><option>16</option><option>32</option></select>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:12px;margin-top:12px">
+                    <div class="card" style="flex:1">
+                        <h3>Top Brands</h3>
+                        <canvas id="brandCanvas" width="420" height="180"
+                            style="max-width:100%"></canvas>
+                    </div>
+
+                    <div class="card" style="width:320px">
+                        <h3>Pending Reports</h3>
+                        <div id="reportList"
+                            style="max-height:220px;overflow:auto"></div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <footer>
+            <div>IMEI Management System — BS Final Project (Frontend Demo) •
+                <span id="footerInfo">Advanced frontend prototype</span></div>
+            <div class="tiny" style="margin-top:6px">Seeded admin:
+                <strong>admin@demo</strong> / <strong>Admin@123</strong>. In
+                real project, remove seeded credentials.</div>
+        </footer>
+
+        <!-- Modal (single reusable) -->
+        <div id="modalBack" class="modalBack" role="dialog" aria-modal="true"
+            aria-hidden="true">
+            <div class="modal" role="document">
+                <div id="modalContent"></div>
+                <div style="text-align:right;margin-top:12px"><button
+                        class="btn secondary"
+                        onclick="closeModal()">Close</button></div>
+            </div>
+        </div>
+
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+        <script>
+/* ============================
+   Advanced IMEI Frontend Demo
+   - Persistent storage: IndexedDB
+   - Demo auth: WebCrypto hashed passwords (client-side)
+   - Seeded admin: admin@demo / Admin@123
+   - Use this to demo features; backend required for production
+   ============================ */
+
+'use strict';
+
+/* -----------------------------
+   IndexedDB helper (promise)
+   ----------------------------- */
+const DB_NAME = 'imei_bs_db_v1';
+const STORE_IMEI = 'imeis';
+const STORE_REPORT = 'reports';
+const STORE_USERS = 'users';
+const STORE_LOGS = 'logs';
+let db = null;
+
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const req = indexedDB.open(DB_NAME, 2);
+    req.onupgradeneeded = (e) => {
+      const idb = e.target.result;
+      if (!idb.objectStoreNames.contains(STORE_IMEI)){
+        const s = idb.createObjectStore(STORE_IMEI, { keyPath: 'id', autoIncrement: true });
+        s.createIndex('imei', 'imei', { unique: true });
+        s.createIndex('brand', 'brand', { unique:false });
+      }
+      if (!idb.objectStoreNames.contains(STORE_REPORT)){
+        idb.createObjectStore(STORE_REPORT, { keyPath: 'id', autoIncrement: true });
+      }
+      if (!idb.objectStoreNames.contains(STORE_USERS)){
+        const u = idb.createObjectStore(STORE_USERS, { keyPath:'id', autoIncrement:true });
+        u.createIndex('email', 'email', { unique:true });
+      }
+      if (!idb.objectStoreNames.contains(STORE_LOGS)){
+        idb.createObjectStore(STORE_LOGS, { keyPath:'id', autoIncrement:true });
+      }
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+function withStore(storeName, mode, fn){
+  return new Promise(async (resolve,reject)=>{
+    if (!db) await openDB();
+    const tx = db.transaction(storeName, mode);
+    const store = tx.objectStore(storeName);
+    try {
+      const res = fn(store);
+      tx.oncomplete = () => resolve(res && res.result ? res.result : undefined);
+      tx.onerror = (e) => reject(e.target.error || e);
+    } catch (e) { reject(e); }
+  });
+}
+
+/* -----------------------------
+   Utility: toast & modal
+   ----------------------------- */
+const toastEl = document.getElementById('toast');
+function showToast(msg, timeout=3000){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastEl._t);
+  toastEl._t = setTimeout(()=>toastEl.classList.remove('show'), timeout);
+}
+
+const modalBack = document.getElementById('modalBack');
+function openModal(title, html){
+  document.getElementById('modalContent').innerHTML = `<h3>${title}</h3>${html}`;
+  modalBack.style.display = 'flex';
+  modalBack.setAttribute('aria-hidden','false');
+}
+function closeModal(){
+  modalBack.style.display = 'none';
+  modalBack.setAttribute('aria-hidden','true');
+}
+
+/* -----------------------------
+   WebCrypto helper for SHA-256 (demo password hashing)
+   ----------------------------- */
+async function sha256Hex(str){
+  const encoder = new TextEncoder();
+  const data = encoder.encode(str);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+/* -----------------------------
+   Seed admin user (demo only)
+   ----------------------------- */
+async function seedAdmin(){
+  try{
+    const existing = await withStore(STORE_USERS,'readonly', s => s.index('email').get('admin@demo'));
+    if (!existing){
+      const pass = await sha256Hex('Admin@123');
+      await withStore(STORE_USERS,'readwrite', s => s.add({ email:'admin@demo', name:'Administrator', role:'admin', passwordHash:pass }));
+      console.info('Seeded admin user: admin@demo / Admin@123');
+      showToast('Admin seeded: admin@demo / Admin@123 (demo only)');
+    }
+  }catch(e){ console.warn('seed admin error', e); }
+}
+
+/* -----------------------------
+   IMEI Luhn validation
+   ----------------------------- */
+function isValidIMEI(imei){
+  if (!/^\d{15}$/.test(imei)) return false;
+  let sum = 0;
+  for (let i=0;i<15;i++){
+    let n = Number(imei[i]);
+    if (i % 2 === 1){
+      n *= 2;
+      if (n > 9) n = Math.floor(n/10) + (n % 10);
+    }
+    sum += n;
+  }
+  return sum % 10 === 0;
+}
+
+/* -----------------------------
+   CRUD: IMEIs
+   ----------------------------- */
+async function addImei({ imei, brand, model, owner, purchaseDate, status, createdBy }){
+  if (!isValidIMEI(imei)) throw new Error('IMEI invalid (Luhn)');
+  // upsert prevention
+  const existing = await withStore(STORE_IMEI,'readonly', s => s.index('imei').get(imei));
+  if (existing) throw new Error('IMEI already exists');
+  const rec = { imei, brand, model, owner, purchaseDate, status, createdAt: new Date().toISOString(), createdBy };
+  await withStore(STORE_IMEI,'readwrite', s => s.add(rec));
+  await logAction(createdBy || null, 'CREATE_IMEI', 'imei', null, rec);
+}
+
+async function listImeis(){
+  const all = await withStore(STORE_IMEI,'readonly', s => s.getAll());
+  return all || [];
+}
+async function getImei(id){ return await withStore(STORE_IMEI,'readonly', s => s.get(id)); }
+async function updateImei(id, patch, actor){
+  await withStore(STORE_IMEI,'readwrite', s => {
+    const req = s.get(id);
+    req.onsuccess = () => {
+      const original = req.result;
+      if (!original) throw new Error('Not found');
+      const updated = {...original, ...patch, updatedAt: new Date().toISOString()};
+      s.put(updated);
+      logAction(actor || null, 'UPDATE_IMEI', 'imei', original, updated);
+    };
+  });
+}
+async function deleteImei(id, actor){
+  const before = await getImei(id);
+  await withStore(STORE_IMEI,'readwrite', s => s.delete(id));
+  await logAction(actor || null, 'DELETE_IMEI', 'imei', before, null);
+}
+
+/* -----------------------------
+   Reports: create + admin resolve
+   ----------------------------- */
+async function submitReport({ imei, details, userEmail }){
+  if (!isValidIMEI(imei)) throw new Error('Invalid IMEI format');
+  const rec = { imei, details, status:'Pending', reportedAt:new Date().toISOString(), reportedBy:userEmail || null };
+  await withStore(STORE_REPORT,'readwrite', s => s.add(rec));
+  await logAction(userEmail || null, 'CREATE_REPORT', 'report', null, rec);
+}
+async function listReports(){ return await withStore(STORE_REPORT,'readonly', s => s.getAll()) || []; }
+async function resolveReport(id, action, actor){
+  await withStore(STORE_REPORT,'readwrite', s => {
+    const req = s.get(id);
+    req.onsuccess = async () => {
+      const r = req.result;
+      if (!r) throw new Error('Report not found');
+      r.status = action==='approve' ? 'Approved' : 'Rejected';
+      r.resolvedAt = new Date().toISOString();
+      r.resolvedBy = actor || null;
+      s.put(r);
+      await logAction(actor || null, 'RESOLVE_REPORT', 'report', null, r);
+      if (action === 'approve'){
+        // try to set IMEI status to Stolen if exists
+        const items = await listImeis();
+        const found = items.find(x=>x.imei === r.imei);
+        if (found) await updateImei(found.id, { status:'Stolen' }, actor);
+      }
+    };
+  });
+}
+
+/* -----------------------------
+   Audit logs
+   ----------------------------- */
+async function logAction(user, action, resourceType, before, after){
+  const log = { user, action, resourceType, before, after, timestamp:new Date().toISOString() };
+  await withStore(STORE_LOGS,'readwrite', s => s.add(log));
+}
+
+/* -----------------------------
+   Authentication (demo client-only)
+   - register, login, currentUser via sessionStorage
+   ----------------------------- */
+const SESSION_KEY = 'imei_bs_session';
+async function registerUser({ name, email, password, role='user' }){
+  const exists = await withStore(STORE_USERS,'readonly', s => s.index('email').get(email));
+  if (exists) throw new Error('Email exists');
+  const passwordHash = await sha256Hex(password);
+  await withStore(STORE_USERS,'readwrite', s => s.add({ name, email, role, passwordHash }));
+}
+async function loginUser({ email, password }){
+  const rec = await withStore(STORE_USERS,'readonly', s => s.index('email').get(email));
+  if (!rec) throw new Error('Invalid credentials');
+  const hash = await sha256Hex(password);
+  if (hash !== rec.passwordHash) throw new Error('Invalid credentials');
+  const session = { id:rec.id, email:rec.email, name:rec.name, role:rec.role, at:Date.now() };
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  await logAction(rec.email, 'LOGIN', 'user', null, null);
+  updateAuthUI();
+  return session;
+}
+function logoutUser(){
+  const s = currentUser();
+  sessionStorage.removeItem(SESSION_KEY);
+  if (s) logAction(s.email, 'LOGOUT', 'user', null, null);
+  updateAuthUI();
+}
+function currentUser(){ try{return JSON.parse(sessionStorage.getItem(SESSION_KEY));}catch(e){return null;} }
+function updateAuthUI(){
+  const btn = document.getElementById('authBtn');
+  const u = currentUser();
+  if (u){ btn.textContent = `${u.email} (Logout)`; btn.classList.remove('secondary'); btn.classList.add('btn'); }
+  else { btn.textContent = 'Login'; btn.classList.remove('btn'); btn.classList.add('btn','secondary'); }
+}
+
+/* -----------------------------
+   UI: render table, pagination, charts, reports, logs
+   ----------------------------- */
+let allImeis = [];
+let filtered = [];
+let page = 1;
+let pageSize = Number(document.getElementById('pageSize').value || 8);
+
+async function refreshAll(){
+  allImeis = await listImeis();
+  filtered = allImeis.slice();
+  renderTable();
+  renderStats();
+  renderChart();
+  renderReports();
+  renderLogs();
+}
+function renderStats(){
+  document.getElementById('statTotal').textContent = allImeis.length;
+  document.getElementById('statStolen').textContent = allImeis.filter(x=>x.status==='Stolen').length;
+  document.getElementById('statBlocked').textContent = allImeis.filter(x=>x.status==='Blocked').length;
+}
+function renderTable(){
+  pageSize = Number(document.getElementById('pageSize').value || 8);
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  if (page > totalPages) page = totalPages;
+  const start = (page-1)*pageSize;
+  const rows = filtered.slice(start, start + pageSize);
+  for (const r of rows){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.imei}</td><td>${escapeHtml(r.brand||'—')}</td><td>${escapeHtml(r.model||'—')}</td><td>${escapeHtml(r.owner||'—')}</td><td>${r.purchaseDate||'—'}</td><td>${statusHtml(r.status)}</td>
+      <td class="actions">
+        <button class="editBtn" onclick="showView(${r.id})">View</button>
+        <button class="editBtn" onclick="showEdit(${r.id})">Edit</button>
+        <button class="delBtn" onclick="confirmDelete(${r.id})">Delete</button>
+      </td>`;
+    tbody.appendChild(tr);
+  }
+  document.getElementById('pageInfo').textContent = `${page} / ${Math.max(1,totalPages)}`;
+  document.getElementById('pager').textContent = `${filtered.length} results`;
+}
+function statusHtml(s){
+  if (!s) return `<span class="badge">Unknown</span>`;
+  if (s === 'Stolen') return `<span class="badge" style="background:#fee2e2;color:#b91c1c">${s}</span>`;
+  if (s === 'Blocked') return `<span class="badge" style="background:#fff7ed;color:#b45309">${s}</span>`;
+  return `<span class="badge" style="background:#ecfdf5;color:#065f46">${s}</span>`;
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, (m)=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+
+/* show view modal */
+async function showView(id){
+  const rec = await getImei(id);
+  openModal('IMEI Details', `<pre style="white-space:pre-wrap">${escapeHtml(JSON.stringify(rec,null,2))}</pre>`);
+}
+
+/* show edit modal (admin) */
+async function showEdit(id){
+  const rec = await getImei(id);
+  const html = `
+    <label>IMEI (cannot edit)</label><input id="m-imei" value="${rec.imei}" disabled />
+    <label>Brand</label><input id="m-brand" value="${escapeHtml(rec.brand||'')}" />
+    <label>Model</label><input id="m-model" value="${escapeHtml(rec.model||'')}" />
+    <label>Owner</label><input id="m-owner" value="${escapeHtml(rec.owner||'')}" />
+    <label>Purchase Date</label><input id="m-date" type="date" value="${rec.purchaseDate||''}" />
+    <label>Status</label><select id="m-status"><option ${rec.status==='Registered'?'selected':''}>Registered</option><option ${rec.status==='Stolen'?'selected':''}>Stolen</option><option ${rec.status==='Blocked'?'selected':''}>Blocked</option><option ${rec.status==='Unknown'?'selected':''}>Unknown</option></select>
+    <div style="margin-top:10px;text-align:right"><button id="saveEdit" class="btn">Save</button></div>
+  `;
+  openModal('Edit IMEI', html);
+  document.getElementById('saveEdit').addEventListener('click', async ()=>{
+    const patch = { brand: document.getElementById('m-brand').value.trim(), model: document.getElementById('m-model').value.trim(), owner: document.getElementById('m-owner').value.trim(), purchaseDate: document.getElementById('m-date').value || null, status: document.getElementById('m-status').value };
+    const user = currentUser();
+    if (!user || user.role !== 'admin'){ showToast('Admin only for editing'); return; }
+    await updateImei(id, patch, user.email);
+    closeModal();
+    showToast('Updated');
+    await refreshAll();
+  });
+}
+
+/* delete confirm */
+function confirmDelete(id){
+  const html = `<p>Are you sure to delete this IMEI record? This action cannot be undone.</p><div style="text-align:right"><button id="doDelete" class="btn" style="background:#ef4444;color:white">Delete</button> <button class="btn secondary" onclick="closeModal()">Cancel</button></div>`;
+  openModal('Confirm Delete', html);
+  document.getElementById('doDelete').addEventListener('click', async ()=>{
+    const user = currentUser();
+    if (!user || user.role !== 'admin'){ showToast('Admin only'); return; }
+    await deleteImei(id, user.email);
+    closeModal(); showToast('Deleted'); await refreshAll();
+  });
+}
+
+/* render reports (pending first) */
+async function renderReports(){
+  const list = await listReports();
+  const el = document.getElementById('reportList');
+  el.innerHTML = '';
+  const pending = list.filter(r=>r.status==='Pending');
+  if (!pending.length) el.innerHTML = '<div class="muted">No pending reports</div>';
+  for (const r of pending){
+    const div = document.createElement('div');
+    div.style.padding='8px';div.style.marginBottom='8px';div.style.borderRadius='8px';div.style.background='#fbfdff';
+    div.innerHTML = `<div style="font-weight:700">${escapeHtml(r.imei)}</div><div class="tiny">${new Date(r.reportedAt).toLocaleString()}</div><div style="margin-top:6px">${escapeHtml(r.details||'—')}</div><div style="margin-top:8px;text-align:right"><button class="approveBtn" onclick='adminResolve(${r.id},"approve")'>Approve</button> <button class="btn secondary" onclick='adminResolve(${r.id},"reject")'>Reject</button></div>`;
+    el.appendChild(div);
+  }
+}
+async function adminResolve(id, action){
+  const user = currentUser();
+  if (!user || user.role !== 'admin'){ showToast('Admin only'); return; }
+  await resolveReport(id, action, user.email);
+  showToast('Report resolved');
+  await refreshAll();
+}
+
+/* logs */
+async function renderLogs(){
+  const logs = await withStore(STORE_LOGS,'readonly', s=>s.getAll()) || [];
+  const el = document.getElementById('logList');
+  el.innerHTML = '';
+  const recent = logs.slice(-40).reverse();
+  for (const l of recent){
+    const d = document.createElement('div'); d.style.padding='6px'; d.style.borderBottom='1px solid #f3f6fb';
+    d.innerHTML = `<div style="font-size:13px"><strong>${escapeHtml(l.action)}</strong> <span class="tiny">by ${escapeHtml(l.user||'system')}</span></div><div class="tiny">${new Date(l.timestamp).toLocaleString()}</div>`;
+    el.appendChild(d);
+  }
+}
+
+/* -----------------------------
+   Chart: Top brands (canvas)
+   ----------------------------- */
+function renderChart(){
+  const canvas = document.getElementById('brandCanvas');
+  const ctx = canvas.getContext('2d');
+  const counts = {};
+  for (const r of allImeis){ const b = (r.brand || 'Unknown').trim() || 'Unknown'; counts[b] = (counts[b]||0)+1; }
+  const data = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const labels = data.map(x=>x[0]); const vals = data.map(x=>x[1]);
+  // clear
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // draw simple horizontal bars
+  const padding = 12; const barH = 22;
+  const max = Math.max(...vals,1);
+  ctx.font = '13px sans-serif'; ctx.fillStyle = '#0f172a';
+  for (let i=0;i<labels.length;i++){
+    const y = padding + i*(barH+10);
+    ctx.fillText(labels[i], padding, y+14);
+    ctx.fillStyle = '#cfe7ff';
+    const w = (canvas.width - 220) * (vals[i]/max);
+    ctx.fillRect(180, y+4, w, barH);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(String(vals[i]), 190 + w, y+14);
+  }
+}
+
+/* -----------------------------
+   Import / Export (JSON & CSV)
+   ----------------------------- */
+async function exportJSON(){
+  const all = await listImeis();
+  const blob = new Blob([JSON.stringify(all,null,2)], { type:'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'imei_export.json'; a.click();
+}
+async function exportCSV(){
+  const all = await listImeis();
+  let csv = 'IMEI,Brand,Model,Owner,PurchaseDate,Status\n';
+  for (const r of all) csv += `${r.imei},${csvSafe(r.brand)},${csvSafe(r.model)},${csvSafe(r.owner)},${r.purchaseDate||''},${r.status||''}\n`;
+  const blob = new Blob([csv], { type:'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'imei_export.csv'; a.click();
+}
+function csvSafe(s){ if (s==null) return ''; return `"${String(s).replace(/"/g,'""')}"`; }
+
+async function importFile(file){
+  try{
+    const txt = await file.text();
+    const data = JSON.parse(txt);
+    if (!Array.isArray(data)) throw new Error('Invalid file format (expected array)');
+    const existing = await listImeis();
+    for (const item of data){
+      if (!item.imei || !isValidIMEI(item.imei)) continue;
+      const found = existing.find(x=>x.imei === item.imei);
+      if (found){ await updateImei(found.id, { brand:item.brand||found.brand, model:item.model||found.model, owner:item.owner||found.owner, purchaseDate:item.purchaseDate||found.purchaseDate, status:item.status||found.status }, 'importer'); }
+      else { await withStore(STORE_IMEI,'readwrite', s => s.add({ imei:item.imei, brand:item.brand, model:item.model, owner:item.owner, purchaseDate:item.purchaseDate||null, status:item.status||'Registered', createdAt:new Date().toISOString() })); }
+    }
+    showToast('Import complete');
+    await refreshAll();
+  } catch(e){ showToast('Import error: ' + e.message); }
+}
+
+/* -----------------------------
+   Search & debounce & rate-limit (client-side)
+   ----------------------------- */
+let searchTimer = null;
+let searchCountWindow = { count:0, start: Date.now() };
+function searchImeis(q){
+  // simple client-rate limit (demo only)
+  const now = Date.now();
+  if (now - searchCountWindow.start > 60_000) { searchCountWindow.count = 0; searchCountWindow.start = now; }
+  searchCountWindow.count++;
+  if (searchCountWindow.count > 80) { showToast('Too many searches — slow down'); return; }
+
+  if (!q){ filtered = allImeis.slice(); page = 1; renderTable(); return; }
+  const s = q.toLowerCase();
+  filtered = allImeis.filter(r => r.imei.includes(s) || (r.brand||'').toLowerCase().includes(s) || (r.model||'').toLowerCase().includes(s) || (r.owner||'').toLowerCase().includes(s));
+  page = 1; renderTable();
+}
+function debouncedSearch(ev){
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(()=>searchImeis(ev.target.value.trim()), 180);
+}
+
+/* -----------------------------
+   Small helpers (escape)
+   ----------------------------- */
+function escapeHtml(s){ return String(s || '').replace(/[&<>"']/g, (m)=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+
+/* -----------------------------
+   UI wiring: events & init
+   ----------------------------- */
+document.getElementById('searchInput').addEventListener('input', debouncedSearch);
+document.getElementById('clearSearch').addEventListener('click', ()=>{ document.getElementById('searchInput').value=''; debouncedSearch({target:{value:''}}); });
+document.getElementById('addBtn').addEventListener('click', async ()=>{
+  try{
+    const user = currentUser();
+    if (!user || user.role !== 'admin'){ showToast('Admin only: login as admin to add'); return; }
+    const imei = document.getElementById('imeiInput').value.trim();
+    const brand = document.getElementById('brandInput').value.trim();
+    const model = document.getElementById('modelInput').value.trim();
+    const owner = document.getElementById('ownerInput').value.trim();
+    const purchaseDate = document.getElementById('purchaseInput').value || null;
+    const status = document.getElementById('statusInput').value;
+    if (!imei) { showToast('IMEI required'); return; }
+    if (!isValidIMEI(imei)) { showToast('IMEI failed Luhn validation'); return; }
+    await addImei({ imei, brand, model, owner, purchaseDate, status, createdBy: user.email });
+    showToast('Added');
+    await refreshAll();
+  } catch(e){ showToast(e.message || 'Add failed'); }
+});
+document.getElementById('clearBtn').addEventListener('click', ()=>{ document.getElementById('imeiInput').value=''; document.getElementById('brandInput').value=''; document.getElementById('modelInput').value=''; document.getElementById('ownerInput').value=''; document.getElementById('purchaseInput').value=''; document.getElementById('statusInput').value='Registered'; });
+
+document.getElementById('reportBtn').addEventListener('click', async ()=>{
+  try{
+    const imei = document.getElementById('reportImei').value.trim();
+    const details = document.getElementById('reportDetails').value.trim();
+    if (!imei) { showToast('IMEI required'); return; }
+    if (!isValidIMEI(imei)) { showToast('Invalid IMEI format'); return; }
+    const user = currentUser();
+    await submitReport({ imei, details, userEmail: user ? user.email : 'anonymous' });
+    showToast('Report submitted');
+    document.getElementById('reportImei').value=''; document.getElementById('reportDetails').value='';
+    await refreshAll();
+  } catch(e){ showToast(e.message || 'Report error'); }
+});
+
+document.getElementById('exportJson').addEventListener('click', exportJSON);
+document.getElementById('exportCsv').addEventListener('click', exportCSV);
+
+/* import button -> file input */
+const finput = document.createElement('input'); finput.type='file'; finput.accept='application/json'; finput.style.display='none';
+document.body.appendChild(finput);
+document.getElementById('importBtn').addEventListener('click', ()=>finput.click());
+finput.addEventListener('change', ()=>importFile(finput.files[0]));
+
+/* page size change */
+document.getElementById('pageSize').addEventListener('change', ()=>{ page = 1; renderTable(); });
+
+/* auth button */
+document.getElementById('authBtn').addEventListener('click', ()=>{
+  const u = currentUser();
+  if (u){ if (confirm('Logout?')) logoutUser(); return; }
+  // open login modal
+  const html = `<label>Email</label><input id="loginEmail" value="admin@demo" /><label>Password</label><input id="loginPass" type="password" value="Admin@123" /><div style="text-align:right;margin-top:10px"><button id="doLogin" class="btn">Login</button></div><div style="margin-top:10px" class="tiny">Demo credentials seeded for presentation only.</div>`;
+  openModal('Login', html);
+  document.getElementById('doLogin').addEventListener('click', async ()=>{
+    try{ const email = document.getElementById('loginEmail').value.trim(); const pass = document.getElementById('loginPass').value; await loginUser({ email, password: pass }); closeModal(); showToast('Logged in'); } catch(e){ showToast(e.message); }
+  });
+});
+
+/* approve / resolve handlers (for demonstration) */
+window.adminResolve = adminResolve;
+
+/* helper to confirm admin deletion (global) */
+window.confirmDelete = confirmDelete;
+
+/* simple initial setup: open db, seed admin, refresh UI */
+(async ()=>{
+  await openDB();
+  await seedAdmin();
+  // optional: seed some sample IMEIs if empty (helps demo)
+  const existing = (await listImeis()) || [];
+  if (existing.length === 0){
+    try{
+      const admin = (await withStore(STORE_USERS,'readonly', s=>s.index('email').get('admin@demo')));
+      const actor = admin ? admin.email : null;
+      await withStore(STORE_IMEI,'readwrite', s => {
+        s.add({ imei:'490154203237518', brand:'TestBrand', model:'T1', owner:'Alice', purchaseDate:'2022-05-10', status:'Registered', createdAt:new Date().toISOString() });
+        s.add({ imei:'356938035643809', brand:'Acme', model:'A-500', owner:'Bob', purchaseDate:'2023-02-15', status:'Registered', createdAt:new Date().toISOString() });
+      });
+    }catch(e){}
+  }
+  await refreshAll();
+  updateAuthUI();
+})();
+
+/* simple keyboard accessibility: close modal on Escape */
+document.addEventListener('keydown', (e)=>{ if (e.key === 'Escape') closeModal(); });
+
+</script>
+    </body>
+</html>

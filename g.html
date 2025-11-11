@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>IMEI Lookup Tool</title>
+        <link rel="stylesheet" href="styles.css">
+    </head>
+    <style>
+        /* Reset default styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Body Styling */
+body {
+    font-family: Arial, sans-serif;
+    line-height: 1.6;
+    background-color: #f4f4f4;
+    color: #333;
+}
+
+/* Header Styling */
+header {
+    background-color: #1e90ff;
+    color: white;
+    text-align: center;
+    padding: 1rem;
+}
+
+header h1 {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+header nav ul {
+    list-style: none;
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+}
+
+header nav ul li a {
+    color: white;
+    text-decoration: none;
+    font-size: 1rem;
+}
+
+header nav ul li a:hover {
+    text-decoration: underline;
+}
+
+/* Main Section Styling */
+main {
+    max-width: 800px;
+    margin: 2rem auto;
+    padding: 1rem;
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+#imei-checker {
+    text-align: center;
+}
+
+#imei-checker h2 {
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+#imei-checker p {
+    margin-bottom: 1rem;
+}
+
+#imei-form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+#imei-input {
+    padding: 0.5rem;
+    width: 100%;
+    max-width: 300px;
+    font-size: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+button {
+    padding: 0.5rem 1rem;
+    background-color: #1e90ff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 1rem;
+}
+
+button:hover {
+    background-color: #4682b4;
+}
+
+/* Result Styling */
+#result {
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    min-height: 100px;
+    display: none;
+}
+
+#result.success {
+    border-color: #10B981;
+    background-color: #e6fffa;
+}
+
+#result.error {
+    border-color: #ff4444;
+    background-color: #ffe6e6;
+}
+
+/* Footer Styling */
+footer {
+    background-color: #333;
+    color: white;
+    text-align: center;
+    padding: 1rem;
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+}
+
+footer a {
+    color: #1e90ff;
+    text-decoration: none;
+}
+
+footer a:hover {
+    text-decoration: underline;
+}
+
+/* Responsive Design */
+@media (max-width: 600px) {
+    header h1 {
+        font-size: 1.5rem;
+    }
+
+    header nav ul {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    main {
+        margin: 1rem;
+    }
+
+    #imei-input {
+        max-width: 100%;
+    }
+}
+    </style>
+    <body>
+        <!-- Header Section -->
+        <header>
+            <h1>IMEI Lookup Tool</h1>
+            <nav>
+                <ul>
+                    <li><a href="#home">Home</a></li>
+                    <li><a href="#about">About</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <!-- Main Body Section -->
+        <main>
+            <section id="imei-checker">
+                <h2>Check Your Device's IMEI</h2>
+                <p>Enter a 15-digit IMEI number to find device details.</p>
+                <form id="imei-form">
+                    <input type="text" id="imei-input"
+                        placeholder="Enter 15-digit IMEI" maxlength="15"
+                        required>
+                    <button type="submit">Check IMEI</button>
+                </form>
+                <div id="result"></div>
+            </section>
+        </main>
+
+        <!-- Footer Section -->
+        <footer>
+            <p>Created by [Your Name] | 2025 | <a href="#contact">Contact
+                    Us</a></p>
+        </footer>
+
+        <script src="script.js"></script>
+    </body>
+    <script>
+        // Mock device database (since real APIs may require payment)
+const deviceDatabase = {
+    "123456789012345": { brand: "Samsung", model: "Galaxy S21", status: "Clean" },
+    "987654321098765": { brand: "Apple", model: "iPhone 13", status: "Clean" },
+    "111222333444555": { brand: "Xiaomi", model: "Mi 11", status: "Blacklisted" }
+};
+
+// Function to validate IMEI using Luhn algorithm
+function validateIMEI(imei) {
+    if (!/^\d{15}$/.test(imei)) {
+        return false; // Must be 15 digits
+    }
+
+    let sum = 0;
+    for (let i = 0; i < imei.length; i++) {
+        let digit = parseInt(imei[i]);
+        if (i % 2 === 1) { // Double every second digit
+            digit *= 2;
+            if (digit > 9) {
+                digit = Math.floor(digit / 10) + (digit % 10); // Sum digits of doubled number
+            }
+        }
+        sum += digit;
+    }
+    return sum % 10 === 0; // Valid if sum is divisible by 10
+}
+
+// Handle form submission
+document.getElementById('imei-form').addEventListener('submit', function(event) {
+    event.preventDefault(); // Prevent page reload
+
+    const imeiInput = document.getElementById('imei-input').value;
+    const resultDiv = document.getElementById('result');
+
+    // Validate IMEI
+    if (validateIMEI(imeiInput)) {
+        // Check if IMEI exists in mock database
+        if (deviceDatabase[imeiInput]) {
+            const device = deviceDatabase[imeiInput];
+            resultDiv.innerHTML = `
+                <strong>Device Found!</strong><br>
+                Brand: ${device.brand}<br>
+                Model: ${device.model}<br>
+                Status: ${device.status}
+            `;
+            resultDiv.className = 'success';
+        } else {
+            resultDiv.innerHTML = 'Device not found in database.';
+            resultDiv.className = 'error';
+        }
+    } else {
+        resultDiv.innerHTML = 'Invalid IMEI number. Please enter a valid 15-digit IMEI.';
+        resultDiv.className = 'error';
+    }
+
+    resultDiv.style.display = 'block'; // Show result
+});
+
+// Clear result when input changes
+document.getElementById('imei-input').addEventListener('input', function() {
+    document.getElementById('result').style.display = 'none';
+});
+    </script>
+</html>

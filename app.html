@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>BS-Level IMEI System (Frontend)</title>
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <!-- Chart.js CDN for analytics charts -->
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+        <style>
+    :root{
+      --accent:#2b8cff;
+      --muted:#64748b;
+      --success:#16a34a;
+      --danger:#dc2626;
+      --card:#ffffff;
+      --bg:#f1f5f9;
+      --glass: rgba(255,255,255,0.7);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#e6f0ff 0%, #f8fbff 100%);color:#0f172a;min-height:100vh}
+    header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;background:var(--card);box-shadow:0 2px 8px rgba(2,6,23,0.06);position:sticky;top:0;z-index:10}
+    header .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#00c2ff);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    nav{display:flex;gap:12px}
+    nav button{background:transparent;border:1px solid transparent;padding:8px 12px;border-radius:8px;cursor:pointer}
+    nav button.active{background:var(--accent);color:#fff}
+    main{max-width:1100px;margin:20px auto;padding:20px}
+    .grid{display:grid;grid-template-columns:1fr 380px;gap:20px}
+    .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+    h2{margin:0 0 12px 0}
+    label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+    input[type=text], input[type=date], select, textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #e6eef8;background:#fbfdff}
+    button.btn{background:var(--accent);color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid #e6eef8;color:var(--muted)}
+    .muted{color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th, td{padding:8px;border-bottom:1px solid #f1f5f9;text-align:left}
+    tr:hover td{background:#fbfdff}
+    .actions button{margin-right:6px}
+    .flex{display:flex;gap:8px;align-items:center}
+    .small{font-size:13px;padding:6px 8px}
+    .pill{background:#eef2ff;color:var(--accent);padding:6px 8px;border-radius:999px;font-weight:600}
+    .searchbar{display:flex;gap:6px}
+    .searchbar input{flex:1}
+    footer{max-width:1100px;margin:24px auto;padding:10px 20px;color:var(--muted);text-align:center}
+    @media(max-width:980px){.grid{grid-template-columns:1fr;}.hide-sm{display:none}}
+    .msg{padding:10px;border-radius:8px;margin:10px 0}
+    .msg.ok{background:#ecfccb;color:#365314}
+    .msg.err{background:#fee2e2;color:#7f1d1d}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .chart-wrap{height:220px}
+  </style>
+    </head>
+    <body>
+
+        <header>
+            <div class="brand">
+                <div class="logo">IM</div>
+                <div>
+                    <div style="font-weight:700">IMEI Management — BS
+                        Project</div>
+                    <div class="muted" style="font-size:13px">Frontend (advanced
+                        demo)</div>
+                </div>
+            </div>
+
+            <nav id="nav">
+                <button data-page="home" class="active">Home</button>
+                <button data-page="manage">Manage IMEIs</button>
+                <button data-page="users">Users</button>
+                <button data-page="analytics">Analytics</button>
+                <button data-page="import">Backup</button>
+            </nav>
+        </header>
+
+        <main>
+            <div id="pages">
+
+                <!-- HOME PAGE -->
+                <section data-page="home" class="card">
+                    <h2>Search IMEI</h2>
+                    <div class="searchbar">
+                        <input id="searchInput" type="text"
+                            placeholder="Enter 15-digit IMEI (e.g. 490154203237518)" />
+                        <button class="btn" id="btnSearch">Search</button>
+                        <button class="ghost" id="btnClearSearch">Clear</button>
+                    </div>
+                    <div id="searchResult" style="margin-top:12px"></div>
+
+                    <hr style="margin:18px 0" />
+                    <h3>Quick Actions</h3>
+                    <div class="controls" style="margin-top:8px">
+                        <button class="btn" id="openAdd">Add New IMEI</button>
+                        <button class="ghost" id="toggleAuth">Show Auth
+                            Panel</button>
+                        <div class="pill" id="statusCount">0 records</div>
+                    </div>
+                </section>
+
+                <!-- MANAGE PAGE -->
+                <section data-page="manage" class="grid"
+                    style="margin-top:20px">
+                    <div class="card">
+                        <h2>IMEI Records</h2>
+
+                        <div
+                            style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+                            <select id="filterStatus"><option value>All
+                                    Status</option><option>Registered</option><option>Stolen</option><option>Blocked</option><option>Unknown</option></select>
+                            <input type="text" id="filterBrand"
+                                placeholder="Filter brand..." />
+                            <input type="text" id="filterModel"
+                                placeholder="Filter model..." />
+                            <button class="ghost"
+                                id="applyFilters">Apply</button>
+                            <button class="ghost"
+                                id="resetFilters">Reset</button>
+                        </div>
+
+                        <div style="overflow:auto;max-height:420px">
+                            <table id="imeiTable">
+                                <thead><tr><th>IMEI</th><th>Brand</th><th>Model</th><th>Owner</th><th>Date</th><th>Status</th><th
+                                            class="hide-sm">Actions</th></tr></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+
+                        <div
+                            style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+                            <div>
+                                <button id="prevPage"
+                                    class="ghost small">Prev</button>
+                                <span id="pageInfo" class="muted small">Page
+                                    1</span>
+                                <button id="nextPage"
+                                    class="ghost small">Next</button>
+                            </div>
+                            <div>
+                                <button id="exportBtn"
+                                    class="ghost small">Export JSON</button>
+                                <input id="importFile" type="file"
+                                    accept=".json" style="display:none" />
+                                <button id="importBtn"
+                                    class="ghost small">Import JSON</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 id="formTitle">Add IMEI</h3>
+                        <div id="formMsg"></div>
+                        <form id="imeiForm">
+                            <label>IMEI</label>
+                            <input id="f_imei" type="text" maxlength="15"
+                                required placeholder="15-digit IMEI" />
+                            <label>Brand</label>
+                            <input id="f_brand" type="text" required />
+                            <label>Model</label>
+                            <input id="f_model" type="text" required />
+                            <label>Owner Name</label>
+                            <input id="f_owner" type="text" required />
+                            <label>Purchase Date</label>
+                            <input id="f_date" type="date" />
+                            <label>Status</label>
+                            <select id="f_status">
+                                <option>Registered</option><option>Stolen</option><option>Blocked</option><option>Unknown</option>
+                            </select>
+                            <div style="display:flex;gap:8px;margin-top:10px">
+                                <button class="btn" type="submit"
+                                    id="submitForm">Save</button>
+                                <button type="button" class="ghost"
+                                    id="cancelEdit">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- USERS PAGE -->
+                <section data-page="users" class="card" style="margin-top:20px">
+                    <h2>Users (demo auth)</h2>
+                    <div id="authPanel" style="margin-bottom:12px;display:none">
+                        <form id="userForm"
+                            style="display:flex;gap:8px;flex-wrap:wrap">
+                            <input id="u_name" type="text" placeholder="Name"
+                                required />
+                            <input id="u_email" type="text" placeholder="Email"
+                                required />
+                            <input id="u_password" type="password"
+                                placeholder="Password" required />
+                            <select id="u_role"><option
+                                    value="user">user</option><option
+                                    value="admin">admin</option></select>
+                            <button class="btn" type="submit">Create
+                                User</button>
+                        </form>
+                    </div>
+
+                    <div id="usersList"></div>
+                    <div style="margin-top:12px" id="authMsg"></div>
+                </section>
+
+                <!-- ANALYTICS -->
+                <section data-page="analytics" class="card"
+                    style="margin-top:20px">
+                    <h2>Analytics</h2>
+                    <div style="display:flex;gap:12px;flex-wrap:wrap">
+                        <div style="flex:1" class="card">
+                            <h4>Summary</h4>
+                            <div id="summaryStats"
+                                style="display:flex;gap:12px;flex-wrap:wrap"></div>
+                        </div>
+                        <div style="width:420px" class="card">
+                            <h4>Top Brands</h4>
+                            <div class="chart-wrap"><canvas
+                                    id="brandChart"></canvas></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- IMPORT PAGE -->
+                <section data-page="import" class="card"
+                    style="margin-top:20px">
+                    <h2>Backup & Restore</h2>
+                    <p class="muted">Export: downloads current DB as JSON.
+                        Import: you can upload a valid JSON backup to restore
+                        (validation applied).</p>
+                    <div style="display:flex;gap:8px;margin-top:10px">
+                        <button id="exportBtn2" class="btn">Export DB</button>
+                        <input id="importFile2" type="file" accept=".json"
+                            style="display:none" />
+                        <button id="importBtn2" class="ghost">Import DB</button>
+                    </div>
+                    <div id="backupMsg" style="margin-top:12px"></div>
+                </section>
+
+            </div>
+        </main>
+
+        <footer>
+            IMEI System demo — client-side only. For a production-grade project,
+            pair this with the backend server I provided earlier (Node.js +
+            MySQL). © <span id="year"></span>
+        </footer>
+
+        <script>
+/* =============================
+   Simple IndexedDB helper (vanilla)
+   ============================= */
+const DB_NAME = 'imei_bs_db_v1';
+const STORE_IMEIS = 'imeis';
+const STORE_USERS = 'users';
+const DB_VERSION = 1;
+
+function openDB(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, DB_VERSION);
+    r.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_IMEIS)) {
+        const s = db.createObjectStore(STORE_IMEIS, { keyPath: 'id', autoIncrement: true });
+        s.createIndex('imei', 'imei', { unique: true });
+        s.createIndex('brand', 'brand');
+        s.createIndex('model', 'model');
+      }
+      if (!db.objectStoreNames.contains(STORE_USERS)) {
+        const u = db.createObjectStore(STORE_USERS, { keyPath: 'id', autoIncrement: true });
+        u.createIndex('email', 'email', { unique: true });
+      }
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = (e) => rej(e.target.error);
+  });
+}
+
+async function dbAdd(store, obj){
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    const s = tx.objectStore(store);
+    const req = s.add(obj);
+    req.onsuccess = () => res(req.result);
+    req.onerror = (e) => rej(e.target.error);
+  });
+}
+
+async function dbPut(store, obj){
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    const s = tx.objectStore(store);
+    const req = s.put(obj);
+    req.onsuccess = () => res(req.result);
+    req.onerror = (e) => rej(e.target.error);
+  });
+}
+
+async function dbGetAll(store){
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store,'readonly');
+    const s = tx.objectStore(store);
+    const req = s.getAll();
+    req.onsuccess = () => res(req.result);
+    req.onerror = (e) => rej(e.target.error);
+  });
+}
+
+async function dbGetByIndex(store, index, value){
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store,'readonly');
+    const s = tx.objectStore(store);
+    const idx = s.index(index);
+    const req = idx.getAll(value);
+    req.onsuccess = () => res(req.result);
+    req.onerror = (e) => rej(e.target.error);
+  });
+}
+
+async function dbGet(store, key){
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store,'readonly');
+    const s = tx.objectStore(store);
+    const req = s.get(key);
+    req.onsuccess = () => res(req.result);
+    req.onerror = (e) => rej(e.target.error);
+  });
+}
+
+async function dbDelete(store, key){
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store,'readwrite');
+    const s = tx.objectStore(store);
+    const req = s.delete(key);
+    req.onsuccess = () => res(true);
+    req.onerror = (e) => rej(e.target.error);
+  });
+}
+
+/* =============================
+   IMEI validator (Luhn algorithm)
+   ============================= */
+function isValidIMEI(imei){
+  if(!/^\d{15}$/.test(imei)) return false;
+  let sum=0;
+  for(let i=0;i<15;i++){
+    let d=Number(imei[i]);
+    if(i%2===1){
+      d = d*2;
+      if(d>9) d = Math.floor(d/10) + (d%10);
+    }
+    sum += d;
+  }
+  return sum%10===0;
+}
+
+/* =============================
+   Simple password hashing using Web Crypto (SHA-256) - demo only
+   ============================= */
+async function hashPassword(password){
+  const enc = new TextEncoder();
+  const data = enc.encode(password);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  const arr = Array.from(new Uint8Array(hash));
+  return arr.map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+/* =============================
+   App state & utilities
+   ============================= */
+let state = {
+  page:'home',
+  imeis: [],
+  users: [],
+  pageSize: 10,
+  pageIndex: 0,
+  editingId: null
+};
+
+function showMsg(container, text, ok=true){
+  container.innerHTML = `<div class="msg ${ok? 'ok':'err'}">${text}</div>`;
+  setTimeout(()=>container.innerHTML='', 4000);
+}
+
+/* =============================
+   Load initial demo data (if empty)
+   ============================= */
+async function ensureDemoData(){
+  const users = await dbGetAll(STORE_USERS);
+  if(users.length===0){
+    // create demo admin & user
+    const adminHash = await hashPassword('admin123');
+    const u1 = { name:'Admin', email:'admin@example.com', password_hash: adminHash, role:'admin' };
+    const u2 = { name:'User', email:'user@example.com', password_hash: await hashPassword('user123'), role:'user' };
+    await dbAdd(STORE_USERS, u1);
+    await dbAdd(STORE_USERS, u2);
+  }
+  const imeis = await dbGetAll(STORE_IMEIS);
+  if(imeis.length===0){
+    // small demo IMEIs (valid Luhn)
+    const demo = [
+      { imei:'490154203237518', brand:'Nokia', model:'X1', owner_name:'Ali', purchase_date:'2023-03-10', status:'Registered' },
+      { imei:'356938035643809', brand:'Samsung', model:'S9', owner_name:'Saira', purchase_date:'2022-11-05', status:'Stolen' },
+      { imei:'352099001761481', brand:'Apple', model:'iPhone 11', owner_name:'Bilal', purchase_date:'2021-07-12', status:'Registered' }
+    ];
+    for(const i of demo) await dbAdd(STORE_IMEIS, i);
+  }
+}
+
+/* =============================
+   UI: navigation
+   ============================= */
+const nav = document.getElementById('nav');
+nav.addEventListener('click', (e)=>{
+  if(e.target.matches('button[data-page]')){
+    const p = e.target.dataset.page;
+    setPage(p);
+  }
+});
+function setPage(p){
+  state.page = p;
+  // set active button
+  [...nav.querySelectorAll('button')].forEach(b => b.classList.toggle('active', b.dataset.page===p));
+  // show/hide sections
+  document.querySelectorAll('[data-page]').forEach(s => s.style.display = s.dataset.page===p ? '' : 'none');
+  // if switching to manage, refresh table
+  if(p==='manage') loadTable();
+  if(p==='users') loadUsers();
+  if(p==='analytics') renderAnalytics();
+}
+
+/* =============================
+   Search
+   ============================= */
+document.getElementById('btnSearch').addEventListener('click', async ()=>{
+  const q = document.getElementById('searchInput').value.trim();
+  const resBox = document.getElementById('searchResult');
+  resBox.innerHTML = '';
+  if(!isValidIMEI(q)){ resBox.innerHTML = '<div class="msg err">Invalid IMEI (must be 15 digits and Luhn valid)</div>'; return; }
+  const all = await dbGetAll(STORE_IMEIS);
+  const found = all.find(x => x.imei === q);
+  if(found){
+    resBox.innerHTML = `<div class="card"><pre>${JSON.stringify(found, null, 2)}</pre></div>`;
+  } else {
+    resBox.innerHTML = '<div class="msg err">IMEI not found</div>';
+  }
+});
+
+document.getElementById('btnClearSearch').addEventListener('click', ()=>{
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchResult').innerHTML = '';
+});
+
+/* =============================
+   Manage: listing, paging, filters
+   ============================= */
+async function loadTable(){
+  const rows = await dbGetAll(STORE_IMEIS);
+  state.imeis = rows.sort((a,b) => (new Date(b.created_at || 0)) - (new Date(a.created_at || 0)));
+  state.pageIndex = 0;
+  applyFiltersAndRender();
+}
+
+function applyFiltersAndRender(){
+  let arr = [...state.imeis];
+  const fStatus = document.getElementById('filterStatus').value;
+  const fBrand = document.getElementById('filterBrand').value.trim().toLowerCase();
+  const fModel = document.getElementById('filterModel').value.trim().toLowerCase();
+  if(fStatus) arr = arr.filter(r => r.status === fStatus);
+  if(fBrand) arr = arr.filter(r => (r.brand || '').toLowerCase().includes(fBrand));
+  if(fModel) arr = arr.filter(r => (r.model || '').toLowerCase().includes(fModel));
+  state.filtered = arr;
+  renderTablePage();
+}
+
+document.getElementById('applyFilters').addEventListener('click', applyFiltersAndRender);
+document.getElementById('resetFilters').addEventListener('click', ()=>{
+  document.getElementById('filterStatus').value='';
+  document.getElementById('filterBrand').value='';
+  document.getElementById('filterModel').value='';
+  applyFiltersAndRender();
+});
+
+function renderTablePage(){
+  const tbody = document.querySelector('#imeiTable tbody');
+  tbody.innerHTML = '';
+  const pageSize = state.pageSize;
+  const total = state.filtered.length || 0;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  if(state.pageIndex >= pageCount) state.pageIndex = pageCount - 1;
+  const start = state.pageIndex * pageSize;
+  const pageItems = (state.filtered || []).slice(start, start + pageSize);
+  for(const r of pageItems){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.imei}</td>
+      <td>${r.brand || ''}</td>
+      <td>${r.model || ''}</td>
+      <td>${r.owner_name || ''}</td>
+      <td>${r.purchase_date || ''}</td>
+      <td>${r.status || ''}</td>
+      <td class="hide-sm actions">
+        <button class="ghost small" data-edit="${r.id}">Edit</button>
+        <button class="ghost small" data-delete="${r.id}">Delete</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+  document.getElementById('pageInfo').textContent = `Page ${state.pageIndex + 1} / ${pageCount} (${total} items)`;
+  document.getElementById('statusCount').textContent = `${total} records`;
+}
+
+/* paging */
+document.getElementById('prevPage').addEventListener('click', ()=>{
+  if(state.pageIndex>0){ state.pageIndex--; renderTablePage(); }
+});
+document.getElementById('nextPage').addEventListener('click', ()=>{
+  const total = (state.filtered || []).length;
+  const pageCount = Math.max(1, Math.ceil(total/state.pageSize));
+  if(state.pageIndex < pageCount - 1){ state.pageIndex++; renderTablePage(); }
+});
+
+/* edit & delete via event delegation */
+document.querySelector('#imeiTable').addEventListener('click', async (e)=>{
+  if(e.target.dataset.delete){
+    if(!confirm('Delete this record?')) return;
+    await dbDelete(STORE_IMEIS, Number(e.target.dataset.delete));
+    await loadTable(); applyFiltersAndRender();
+    showMsg(document.getElementById('formMsg'), 'Record deleted', true);
+  }
+  if(e.target.dataset.edit){
+    const id = Number(e.target.dataset.edit);
+    const rec = await dbGet(STORE_IMEIS, id);
+    if(!rec) return;
+    state.editingId = id;
+    document.getElementById('formTitle').textContent = 'Edit IMEI';
+    document.getElementById('f_imei').value = rec.imei;
+    document.getElementById('f_brand').value = rec.brand || '';
+    document.getElementById('f_model').value = rec.model || '';
+    document.getElementById('f_owner').value = rec.owner_name || '';
+    document.getElementById('f_date').value = rec.purchase_date || '';
+    document.getElementById('f_status').value = rec.status || 'Registered';
+    setPage('manage');
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+});
+
+/* =============================
+   Form handling (Add & Edit)
+   ============================= */
+document.getElementById('imeiForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const imei = document.getElementById('f_imei').value.trim();
+  const brand = document.getElementById('f_brand').value.trim();
+  const model = document.getElementById('f_model').value.trim();
+  const owner = document.getElementById('f_owner').value.trim();
+  const date = document.getElementById('f_date').value || null;
+  const status = document.getElementById('f_status').value;
+  const msgBox = document.getElementById('formMsg');
+
+  if(!isValidIMEI(imei)){ showMsg(msgBox, 'Invalid IMEI (15-digit & Luhn check failed)', false); return; }
+  if(!brand || !model || !owner){ showMsg(msgBox, 'Brand, model and owner are required', false); return; }
+
+  try {
+    // if editing
+    if(state.editingId){
+      const rec = await dbGet(STORE_IMEIS, state.editingId);
+      rec.imei = imei; rec.brand = brand; rec.model = model; rec.owner_name = owner; rec.purchase_date = date; rec.status = status;
+      await dbPut(STORE_IMEIS, rec);
+      state.editingId = null;
+      document.getElementById('formTitle').textContent = 'Add IMEI';
+      showMsg(msgBox, 'Record updated', true);
+    } else {
+      // create new
+      await dbAdd(STORE_IMEIS, { imei, brand, model, owner_name: owner, purchase_date: date, status, created_at: new Date().toISOString() });
+      showMsg(msgBox, 'Record added', true);
+    }
+    document.getElementById('imeiForm').reset();
+    await loadTable(); applyFiltersAndRender();
+  } catch (err) {
+    if(String(err).includes('DOMException') || String(err).includes('ConstraintError')) {
+      showMsg(msgBox, 'IMEI already exists', false);
+    } else {
+      showMsg(msgBox, 'Error: ' + (err.message || err), false);
+    }
+  }
+});
+
+document.getElementById('cancelEdit').addEventListener('click', ()=>{
+  state.editingId = null;
+  document.getElementById('formTitle').textContent = 'Add IMEI';
+  document.getElementById('imeiForm').reset();
+});
+
+/* =============================
+   Export / Import JSON (Backup)
+   ============================= */
+async function exportDBToFile(filename='imei_backup.json'){
+  const imeis = await dbGetAll(STORE_IMEIS);
+  const users = await dbGetAll(STORE_USERS);
+  const payload = { meta:{ exported_at: new Date().toISOString()}, users, imeis };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+document.getElementById('exportBtn').addEventListener('click', ()=>exportDBToFile());
+document.getElementById('exportBtn2').addEventListener('click', ()=>exportDBToFile('imei_backup_full.json'));
+
+document.getElementById('importBtn').addEventListener('click', ()=>document.getElementById('importFile').click());
+document.getElementById('importBtn2').addEventListener('click', ()=>document.getElementById('importFile2').click());
+
+document.getElementById('importFile').addEventListener('change', async (e)=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  try {
+    const txt = await f.text();
+    const parsed = JSON.parse(txt);
+    if(!Array.isArray(parsed)) throw new Error('Invalid format: expected array of IMEI objects');
+    // upsert each record with validation
+    for(const rec of parsed){
+      if(!rec.imei || !isValidIMEI(rec.imei)) continue;
+      try {
+        await dbAdd(STORE_IMEIS, rec);
+      } catch(_) {
+        // skip duplicates
+      }
+    }
+    await loadTable(); applyFiltersAndRender();
+    showMsg(document.getElementById('backupMsg'), 'Imported JSON successfully', true);
+  } catch (err) {
+    showMsg(document.getElementById('backupMsg'), 'Import failed: ' + err.message, false);
+  }
+});
+
+document.getElementById('importFile2').addEventListener('change', async (e)=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  try {
+    const txt = await f.text();
+    const parsed = JSON.parse(txt);
+    if(!parsed || !Array.isArray(parsed.imeis)) throw new Error('Invalid backup file');
+    // optional: wipe current imeis? we'll upsert
+    for(const rec of parsed.imeis){
+      if(!rec.imei || !isValidIMEI(rec.imei)) continue;
+      try{ await dbAdd(STORE_IMEIS, rec); } catch(_) { /* skip duplicates */ }
+    }
+    await loadTable(); applyFiltersAndRender();
+    showMsg(document.getElementById('backupMsg'), 'Backup imported', true);
+  } catch (err) {
+    showMsg(document.getElementById('backupMsg'), 'Import failed: ' + err.message, false);
+  }
+});
+
+/* =============================
+   Users (demo auth)
+   ============================= */
+document.getElementById('userForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const name = document.getElementById('u_name').value.trim();
+  const email = document.getElementById('u_email').value.trim();
+  const pass = document.getElementById('u_password').value;
+  const role = document.getElementById('u_role').value;
+  if(!name || !email || !pass) return;
+  const ph = await hashPassword(pass);
+  try {
+    await dbAdd(STORE_USERS, { name, email, password_hash: ph, role });
+    document.getElementById('userForm').reset();
+    loadUsers();
+    showMsg(document.getElementById('authMsg'), 'User created', true);
+  } catch (err) {
+    showMsg(document.getElementById('authMsg'), 'User creation failed: ' + err.message, false);
+  }
+});
+
+async function loadUsers(){
+  const all = await dbGetAll(STORE_USERS);
+  const container = document.getElementById('usersList');
+  container.innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Actions</th></tr></thead><tbody>${all.map(u => `
+    <tr>
+      <td>${u.name}</td>
+      <td>${u.email}</td>
+      <td>
+        <select data-role="${u.id}">
+          <option value="user" ${u.role==='user'?'selected':''}>user</option>
+          <option value="admin" ${u.role==='admin'?'selected':''}>admin</option>
+        </select>
+      </td>
+      <td>
+        <button class="ghost small" data-deluser="${u.id}">Delete</button>
+      </td>
+    </tr>`).join('')}</tbody></table>`;
+
+  // Handle role change
+  container.querySelectorAll('select[data-role]').forEach(sel=>{
+    sel.addEventListener('change', async (e)=>{
+      const id = Number(sel.dataset.role);
+      const user = await dbGet(STORE_USERS, id);
+      if(user){ user.role = sel.value; await dbPut(STORE_USERS, user); }
+      showMsg(document.getElementById('authMsg'), 'Role updated', true);
+    });
+  });
+
+  // Handle delete
+  container.querySelectorAll('button[data-deluser]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      if(!confirm('Delete this user?')) return;
+      await dbDelete(STORE_USERS, Number(btn.dataset.deluser));
+      loadUsers();
+      showMsg(document.getElementById('authMsg'), 'User deleted', true);
+    });
+  });
+}
+
+/* =============================
+   Analytics
+   ============================= */
+async function renderAnalytics(){
+  const imeis = await dbGetAll(STORE_IMEIS);
+  const summary = document.getElementById('summaryStats');
+  summary.innerHTML = '';
+  const byStatus = {};
+  const byBrand = {};
+  for(const r of imeis){
+    byStatus[r.status] = (byStatus[r.status]||0)+1;
+    byBrand[r.brand] = (byBrand[r.brand]||0)+1;
+  }
+  Object.entries(byStatus).forEach(([s,c])=>{
+    const div=document.createElement('div');
+    div.className='pill'; div.textContent=`${s}: ${c}`;
+    summary.appendChild(div);
+  });
+
+  // chart
+  const ctx = document.getElementById('brandChart');
+  if(ctx.chart) ctx.chart.destroy();
+  ctx.chart = new Chart(ctx, {
+    type:'bar',
+    data:{ labels:Object.keys(byBrand), datasets:[{label:'Count', data:Object.values(byBrand)}] },
+    options:{ responsive:true, plugins:{legend:{display:false}} }
+  });
+}
+
+/* =============================
+   Misc
+   ============================= */
+document.getElementById('openAdd').addEventListener('click', ()=>setPage('manage'));
+document.getElementById('toggleAuth').addEventListener('click', ()=>{
+  const panel=document.getElementById('authPanel');
+  panel.style.display = panel.style.display==='none' ? 'block':'none';
+});
+document.getElementById('year').textContent=new Date().getFullYear();
+
+/* =============================
+   Init
+   ============================= */
+(async ()=>{
+  await ensureDemoData();
+  setPage('home');
+  await loadTable();
+})();
+</script>
+
+        <!-- Service Worker for offline cache -->
+        <script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(console.error);
+}
+</script>
+    </body>
+</html>
